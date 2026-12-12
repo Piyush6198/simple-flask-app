@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: two-tier-flask-app
+  labels:
+    app: two-tier-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: two-tier-app
+  template:
+    metadata:
+      labels:
+        app: two-tier-app
+    spec:
+      initContainers: 
+        - name: wait-for-mysql
+          image: busybox:1.36
+          command: ['sh', '-c', 'until nc -z mysql 3306; do echo "Waiting for MySQL..."; sleep 5; done;']
+      containers:
+        - name: two-tier-app
+          image: simple-flask-app:lts
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: flask-app-config
+          ports:
+            - containerPort: 5000
+
