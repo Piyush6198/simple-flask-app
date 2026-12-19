@@ -19,8 +19,10 @@ pipeline {
             steps {
                 echo "Building flask Application and Installing Dependencies"
                 sh '''
-                 python3 -m venv venv .venv/bin/activate 
-                 pip install -r requirements.txt
+                python3 -m venv venv
+                . venv/bin/activate 
+                pip install -r requirements.txt
+
                 '''
             }
         }
@@ -37,9 +39,9 @@ pipeline {
         stage("Docker login") {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsID: 'dockerhub-creds'
-                    usernameVariable: 'Docker_USER'
-                    passwordVarible: "Docker_PASS"
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'Docker_USER',
+                    passwordVariable: "Docker_PASS"
                 )]) {
                     sh 'echo "$Docker_PASS" | docker login -u "$Docker_USER" --password-stdin' 
                 }
