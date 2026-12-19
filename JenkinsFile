@@ -1,0 +1,73 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'simple-flask-app'
+        DOCKERHUB_USERNAME = "piyush6198"
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        FULL_IMAGE = "${DOCKERHUB_USERNAME}/${DOCKER_IMAGE}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "Checking out source code"
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo "Building flask Application and Installing Dependencies"
+                sh '''
+                 python3 -m venv venv .venv/bin/activate 
+                 pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage("Build Docker Image") {
+            steps {
+                sh '''
+                docker build -t $FULL_IMAGE:$IMAGE_TAG .
+                docker tag $FULL_IMAGE:$IMAGE_TAG $FULL_IMAGE:latest
+                '''
+            }
+        }
+
+        stage("Docker login") {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsID: 'dockerhub-creds'
+                    usernameVariable: 'Docker_User'
+                    passwordVarible: "Docker_Pass"
+                )]) {
+                    sh 'echo "$Docker_Pass" | docker login -u "$Docker_User" --password-stdin' 
+                }
+            }
+        }
+
+        stage("Push the Docker Image") {
+            steps {
+                sh '''
+                    docker push $FULL_IMAGE:$IMAGE_TAG
+                    docker push $FULL_IMAGE:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker logout || true'
+        }
+
+        success {
+            echo "Pushed ${FULL_IMAGE}:${IMAGE_TAG}"
+
+        }
+
+        failure {
+            echo 'Pipeline failed'
+        }
+    }
+}
