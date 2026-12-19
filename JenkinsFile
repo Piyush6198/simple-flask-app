@@ -38,10 +38,10 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(
                     credentialsID: 'dockerhub-creds'
-                    usernameVariable: 'Docker_User'
-                    passwordVarible: "Docker_Pass"
+                    usernameVariable: 'Docker_USER'
+                    passwordVarible: "Docker_PASS"
                 )]) {
-                    sh 'echo "$Docker_Pass" | docker login -u "$Docker_User" --password-stdin' 
+                    sh 'echo "$Docker_PASS" | docker login -u "$Docker_USER" --password-stdin' 
                 }
             }
         }
